@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Magnate",
+    "slug": "magnate-mobile-new",
+    "scheme": "magnate",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#0F172A"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.magnate.mobile"
+    },
+    "android": {
+      "package": "com.magnate.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#F7F9FC"
+      }
+    },
+    "plugins": [
+      "./scripts/with-windows-cmake-staging.js",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Magnate usa la cámara para leer códigos QR y verificar tu identidad."
+        }
+      ],
+      [
+        "expo-image-picker",
+        { "photosPermission": "Magnate necesita acceso a tus fotos para adjuntar documentación." }
+      ]
+    ],
+    "web": { "bundler": "metro" }
+  }
+}
