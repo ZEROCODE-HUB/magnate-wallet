@@ -84,6 +84,11 @@ export const destinoSchema = z.object({
   cvu: z.string(),
   alias: z.string().nullable(),
 });
+export const cotizacionTransferenciaSchema = z.object({
+  montoCentavos: centavos.positive(),
+  comisionCentavos: centavos.nonnegative(),
+  totalCentavos: centavos.positive(),
+});
 export const pedidoSchema = z.object({
   id: z.string(),
   montoCentavos: centavos,

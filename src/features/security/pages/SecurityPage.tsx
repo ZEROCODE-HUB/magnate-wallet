@@ -1,5 +1,5 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { Text as AppText } from '../../../shared/components/ui/Text';
-import { Alert } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { ScreenHeader } from '../../../shared/layouts/ScreenHeader';
 import { ScreenLayout } from '../../../shared/layouts/ScreenLayout';
@@ -8,6 +8,7 @@ import { useSecurity, useSecurityMutation } from '../hooks/useSecurity';
 import { LoadingState } from '../../../shared/components/feedback/LoadingState';
 import { ErrorNotice } from '../../../shared/components/feedback/ErrorNotice';
 export function SecurityPage() {
+  const showDialog = useAppDialog();
   const query = useSecurity();
   const mutation = useSecurityMutation();
   const setBiometric = async (value: boolean) => {
@@ -16,7 +17,7 @@ export function SecurityPage() {
       (!(await LocalAuthentication.hasHardwareAsync()) ||
         !(await LocalAuthentication.isEnrolledAsync()))
     ) {
-      Alert.alert('Biometría no disponible', 'Configurá Face ID o huella en tu teléfono.');
+      showDialog('Biometría no disponible', 'Configurá Face ID o huella en tu teléfono.');
       return;
     }
     mutation.mutate({ type: 'biometric', value });

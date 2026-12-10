@@ -7,6 +7,7 @@ import { isLocalApiDemo } from '../config/env';
 import {
   clienteSchema,
   contactoSchema,
+  cotizacionTransferenciaSchema,
   cuentaSchema,
   destinoSchema,
   movimientoSchema,
@@ -32,6 +33,12 @@ const contactsSchema = z.array(contactoSchema);
 const requestsSchema = z.array(pedidoSchema);
 const claimsSchema = z.array(reclamoSchema);
 const qrAccountSchema = z.object({ qr: z.string() });
+const pedidoQrSchema = z.object({
+  codigo: z.string(),
+  comercio: z.string(),
+  montoCentavos: z.number().int().safe().positive(),
+  motivo: z.string(),
+});
 const numberSchema = pedidoNumeroSchema;
 
 export const apiServices: MobileServices = {
@@ -67,6 +74,8 @@ export const apiServices: MobileServices = {
     contactos: () => rpcValidated('transferencias', 'contactos', contactsSchema),
     consultarDestino: (value) =>
       rpcValidated('transferencias', 'consultarDestino', destinoSchema, value),
+    cotizar: (monto) =>
+      rpcValidated('transferencias', 'cotizar', cotizacionTransferenciaSchema, monto),
     agregarContacto: (data) =>
       rpcValidated('transferencias', 'agregarContacto', contactoSchema, data),
     enviar: (data) => rpcValidated('transferencias', 'enviar', movimientoSchema, data),
@@ -116,5 +125,9 @@ export const apiServices: MobileServices = {
         mensaje: data.mensaje,
       }),
   },
-  qr: { resolver: () => noApi(), pagar: () => noApi() },
+  qr: {
+    resolver: (contenido) => rpcValidated('cobros', 'resolverQr', pedidoQrSchema, contenido),
+    pagar: ({ codigo, idempotencia }) =>
+      rpcValidated('cobros', 'pagarQr', movimientoSchema, codigo, idempotencia),
+  },
 };

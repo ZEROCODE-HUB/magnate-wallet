@@ -1,6 +1,6 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { Text as AppText } from '../../../shared/components/ui/Text';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert } from 'react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { Card } from '../../../shared/components/ui/Card';
 import { ErrorNotice } from '../../../shared/components/feedback/ErrorNotice';
@@ -10,6 +10,7 @@ import { services } from '../../../shared/services/services';
 import { queryKeys } from '../../../shared/services/query-keys';
 import { useAppNavigation } from '../../../navigation/useRootNavigation';
 export function BlockAccountPage() {
+  const showDialog = useAppDialog();
   const client = useQueryClient();
   const navigation = useAppNavigation();
   const block = useMutation({
@@ -17,7 +18,7 @@ export function BlockAccountPage() {
     onSuccess: async (account) => {
       client.setQueryData(queryKeys.account, account);
       await client.invalidateQueries({ queryKey: queryKeys.dashboard });
-      Alert.alert(
+      showDialog(
         'Débitos restringidos',
         'La cuenta puede seguir consultándose, pero no permitirá transferencias ni pagos salientes.',
       );
@@ -45,7 +46,7 @@ export function BlockAccountPage() {
         variant="danger"
         loading={block.isPending}
         onPress={() =>
-          Alert.alert('Restringir débitos', '¿Querés bloquear transferencias y pagos salientes?', [
+          showDialog('Restringir débitos', '¿Querés bloquear transferencias y pagos salientes?', [
             { text: 'Cancelar', style: 'cancel' },
             { text: 'Bloquear débitos', style: 'destructive', onPress: () => block.mutate() },
           ])

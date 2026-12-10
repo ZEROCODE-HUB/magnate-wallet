@@ -21,6 +21,7 @@ export const estadoAltaSchema = z.object({
   requiereCorreccion: z.boolean(),
   puedeAdjuntar: z.boolean(),
   puedeEnviar: z.boolean(),
+  requiereContrasena: z.boolean().optional(),
   evidencia: z.array(evidenciaAltaSchema),
 });
 

@@ -24,6 +24,13 @@ export const mockTransfers: Pick<MobileServices, 'transferencias'> = {
         requireSignedIn();
         return resolveDestination(value);
       }),
+    cotizar: (montoCentavos) =>
+      respond(() => {
+        requireSignedIn();
+        if (!Number.isSafeInteger(montoCentavos) || montoCentavos <= 0)
+          throw new ServiceError('Ingresá un monto mayor a cero.', 'validacion');
+        return { montoCentavos, comisionCentavos: 0, totalCentavos: montoCentavos };
+      }),
     agregarContacto: ({ aliasOCvu, apodo }) =>
       respond(() => {
         requireSignedIn();

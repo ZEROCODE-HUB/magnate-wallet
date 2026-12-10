@@ -1,6 +1,5 @@
 import { Text as AppText } from '../../../shared/components/ui/Text';
 import { useRef, useState } from 'react';
-import {} from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../../shared/components/ui/Button';
@@ -24,6 +23,13 @@ export function TransferReviewPage() {
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const destination = draft?.destino;
+  const monto = draft?.montoCentavos ?? 0;
+  const quote = useQuery({
+    queryKey: ['transferencias', 'cotizar', draft?.idempotencia, monto],
+    queryFn: () => services.transferencias.cotizar(monto),
+    enabled: !!draft && !!destination,
+    retry: false,
+  });
   const security = useQuery({
     queryKey: queryKeys.security,
     queryFn: services.seguridad.configuracion,
@@ -37,7 +43,7 @@ export function TransferReviewPage() {
       </ScreenLayout>
     );
   const submit = async () => {
-    if (submitting.current) return;
+    if (submitting.current || !quote.data || quote.isError) return;
     submitting.current = true;
     setBusy(true);
     setError('');
@@ -94,20 +100,39 @@ export function TransferReviewPage() {
         alias={destination.alias ?? destination.cvu}
         amount={draft.montoCentavos}
         reason={draft.motivo}
-        demo={dataSource === 'mock'}
+        quote={quote.isError ? undefined : quote.data}
       />
       {!draft.contactoId ? (
         <AppText className="text-sm text-muted">Es un destinatario nuevo.</AppText>
       ) : null}
-      <Card className="bg-accentSoft">
-        <AppText className="text-sm leading-5 text-info">
-          {dataSource === 'mock'
-            ? 'La confirmación actualiza solamente esta demostración local. No se envía dinero real.'
-            : 'El backend procesará la operación. El costo previo no está publicado en la API actual.'}
-        </AppText>
-      </Card>
+      {dataSource === 'mock' ? (
+        <Card className="bg-accentSoft">
+          <AppText className="text-sm leading-5 text-info">
+            La confirmación actualiza solamente esta demostración local. No se envía dinero real.
+          </AppText>
+        </Card>
+      ) : null}
+      {quote.isPending ? (
+        <AppText className="text-sm text-muted">Consultando comisión…</AppText>
+      ) : null}
+      {quote.isError ? (
+        <>
+          <ErrorNotice message={quote.error.message} />
+          <Button
+            title="Reintentar cotización"
+            variant="secondary"
+            loading={quote.isFetching}
+            onPress={() => void quote.refetch()}
+          />
+        </>
+      ) : null}
       {error ? <ErrorNotice message={error} /> : null}
-      <Button title="Confirmar transferencia" loading={busy} onPress={() => void submit()} />
+      <Button
+        title="Confirmar transferencia"
+        loading={busy}
+        disabled={!quote.data || quote.isError}
+        onPress={() => void submit()}
+      />
       <Button
         title="Editar datos"
         variant="secondary"

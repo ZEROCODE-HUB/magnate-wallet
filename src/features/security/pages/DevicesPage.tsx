@@ -1,6 +1,7 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { Text as AppText } from '../../../shared/components/ui/Text';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { Smartphone, Laptop } from 'lucide-react-native';
 import { Card } from '../../../shared/components/ui/Card';
 import { Button } from '../../../shared/components/ui/Button';
@@ -14,6 +15,7 @@ import { queryKeys } from '../../../shared/services/query-keys';
 import { formatDate } from '../../../shared/localization/dates';
 import { useMagnateTheme } from '../../../shared/theme';
 export function DevicesPage() {
+  const showDialog = useAppDialog();
   const { colors } = useMagnateTheme();
   const query = useSecurity();
   const client = useQueryClient();
@@ -66,7 +68,7 @@ export function DevicesPage() {
                 variant="secondary"
                 loading={revoke.isPending}
                 onPress={() =>
-                  Alert.alert(
+                  showDialog(
                     'Cerrar sesión del dispositivo',
                     `¿Querés cerrar la sesión de ${device.descripcion}?`,
                     [

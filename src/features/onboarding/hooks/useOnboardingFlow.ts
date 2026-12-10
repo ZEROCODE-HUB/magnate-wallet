@@ -16,9 +16,9 @@ const queryKey = ['onboarding', 'solicitud', dataSource] as const;
 
 function requiereSeguimiento(alta: EstadoAlta | null | undefined) {
   return (
-    alta?.estado === 'en_curso' &&
+    (alta?.estado === 'en_curso' || (alta?.estado === 'trabada' && alta.paso === 'cvu')) &&
     !alta.requiereCorreccion &&
-    ['identidad', 'aprobacion', 'firma'].includes(alta.paso)
+    ['identidad', 'aprobacion', 'firma', 'cvu'].includes(alta.paso)
   );
 }
 
@@ -56,5 +56,11 @@ export function useOnboardingFlow() {
         ? 4000
         : false,
   });
-  return { solicitud, accion };
+  async function guardarContrasena(nueva: string) {
+    // No pasar la contraseña por las variables de una mutación, que quedan en caché.
+    const alta = await onboardingService.crearContrasena(nueva);
+    await client.cancelQueries({ queryKey });
+    client.setQueryData(queryKey, alta);
+  }
+  return { solicitud, accion, guardarContrasena };
 }

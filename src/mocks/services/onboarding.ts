@@ -4,6 +4,7 @@ import type {
   EvidenciaAlta,
 } from '../../features/onboarding/schemas/api-onboarding.schema';
 import type { ConsentimientosAlta } from '../../features/onboarding/schemas/persona-fisica.schema';
+import { errorContrasena } from '../../features/onboarding/schemas/onboarding-password';
 import { ServiceError } from '../../shared/services/service-error';
 import { getOnboardingScenario } from '../scenarios';
 import { db, respond } from '../runtime';
@@ -147,6 +148,7 @@ export const mockOnboarding = {
       } else if (alta.paso === 'cvu') {
         alta.paso = 'activa';
         alta.estado = 'activa';
+        alta.requiereContrasena = true;
       }
       return alta;
     }),
@@ -154,6 +156,21 @@ export const mockOnboarding = {
     respond(() => {
       const { alta } = expediente();
       if (alta.paso === 'firma') alta.paso = 'cvu';
+      return alta;
+    }),
+  crearContrasena: (nueva: string) =>
+    respond(() => {
+      const { alta, datos } = expediente();
+      if (alta.paso !== 'activa' || alta.estado !== 'activa' || !alta.requiereContrasena)
+        throw new ServiceError('La solicitud no admite crear una contraseña.', 'conflicto');
+      const error = errorContrasena(nueva);
+      if (error) throw new ServiceError(error, 'validacion');
+      const email = datos.email.trim().toLowerCase();
+      const usuario = email.split('@')[0] ?? '';
+      const minuscula = nueva.toLowerCase();
+      if (minuscula === email || (usuario.length >= 4 && minuscula.includes(usuario)))
+        throw new ServiceError('La contraseña no puede contener tu email.', 'validacion');
+      alta.requiereContrasena = false;
       return alta;
     }),
   async olvidar() {
@@ -165,7 +182,7 @@ export const mockOnboarding = {
   entrar: () =>
     respond(() => {
       const { alta, datos } = expediente();
-      if (alta.paso !== 'activa')
+      if (alta.paso !== 'activa' || alta.requiereContrasena)
         throw new ServiceError('Tu cuenta todavía no está activa.', 'conflicto');
       const data = db();
       if (data.client.id !== alta.id) {

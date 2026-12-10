@@ -1,5 +1,6 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { useState } from 'react';
-import { Alert, RefreshControl } from 'react-native';
+import { RefreshControl } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Share } from 'react-native';
 import { ScreenLayout } from '../../../shared/layouts/ScreenLayout';
@@ -17,6 +18,7 @@ import { dataSource } from '../../../shared/config/env';
 import { API_UNAVAILABLE_MESSAGE } from '../../../shared/services/service-error';
 import { useMagnateTheme } from '../../../shared/theme';
 export function DashboardPage() {
+  const showDialog = useAppDialog();
   const { colors } = useMagnateTheme();
   const dashboard = useDashboard();
   const navigation = useAppNavigation();
@@ -36,9 +38,9 @@ export function DashboardPage() {
     if (!account) return;
     try {
       if (await Clipboard.setStringAsync(account.alias)) notify('Alias copiado.');
-      else Alert.alert('No se pudo copiar el alias');
+      else showDialog('No se pudo copiar el alias');
     } catch {
-      Alert.alert('No se pudo copiar el alias');
+      showDialog('No se pudo copiar el alias');
     }
   };
   const shareAlias = async () => {
@@ -46,7 +48,7 @@ export function DashboardPage() {
     try {
       await Share.share({ message: `Mi alias Magnate es ${account.alias}. CVU ${account.cvu}.` });
     } catch {
-      Alert.alert('No pudimos compartir', 'Podés copiar el alias desde esta pantalla.');
+      showDialog('No pudimos compartir', 'Podés copiar el alias desde esta pantalla.');
     }
   };
   const refresh = async () => {
@@ -89,7 +91,7 @@ export function DashboardPage() {
       <DashboardHeader
         name={dashboard.data.cliente.nombre}
         onAlerts={() =>
-          Alert.alert(
+          showDialog(
             'Avisos',
             dataSource === 'mock'
               ? 'No tenés avisos nuevos en esta demo.'

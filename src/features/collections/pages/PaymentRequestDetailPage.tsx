@@ -1,6 +1,7 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { Text as AppText } from '../../../shared/components/ui/Text';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert, Share } from 'react-native';
+import { Share } from 'react-native';
 import { useCollections } from '../hooks/useCollections';
 import { OwnQrCard } from '../components/OwnQrCard';
 import { Button } from '../../../shared/components/ui/Button';
@@ -20,6 +21,7 @@ import type { AppStackParamList } from '../../../navigation/types';
 export function PaymentRequestDetailPage({
   route,
 }: NativeStackScreenProps<AppStackParamList, 'PaymentRequestDetail'>) {
+  const showDialog = useAppDialog();
   const query = useCollections();
   const client = useQueryClient();
   const request = query.data?.find((item) => item.id === route.params.paymentId);
@@ -37,7 +39,7 @@ export function PaymentRequestDetailPage({
         client.invalidateQueries({ queryKey: queryKeys.movements }),
         client.invalidateQueries({ queryKey: queryKeys.receivedPayments }),
       ]);
-      Alert.alert('Cobro de prueba registrado', 'El saldo y los movimientos se actualizaron.');
+      showDialog('Cobro de prueba registrado', 'El saldo y los movimientos se actualizaron.');
     },
   });
   if (query.isLoading)
@@ -90,12 +92,18 @@ export function PaymentRequestDetailPage({
         <>
           <Button title="Compartir pedido" variant="secondary" onPress={share} />
           <Button
+            title="Actualizar estado"
+            variant="ghost"
+            loading={query.isFetching}
+            onPress={() => void query.refetch()}
+          />
+          <Button
             title="Anular pedido"
             variant="ghost"
             loading={update.isPending}
             disabled={simulate.isPending}
             onPress={() =>
-              Alert.alert('Anular pedido', 'El pedido dejará de estar vigente.', [
+              showDialog('Anular pedido', 'El pedido dejará de estar vigente.', [
                 { text: 'Volver', style: 'cancel' },
                 { text: 'Anular', style: 'destructive', onPress: () => update.mutate(request.id) },
               ])
@@ -114,7 +122,7 @@ export function PaymentRequestDetailPage({
       <AppText className="text-center text-xs leading-4 text-muted">
         {dataSource === 'mock' || isLocalApiDemo
           ? 'QR y enlace de prueba. Podés acreditar el pedido con el simulador de este entorno.'
-          : 'Usá el enlace que generó Magnate para compartir este pedido.'}
+          : 'Mostrá este QR para que te paguen desde la app Magnate.'}
       </AppText>
     </ScreenLayout>
   );

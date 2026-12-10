@@ -1,4 +1,5 @@
-import { Alert, View } from 'react-native';
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
+import { View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Text } from '../../../shared/components/ui/Text';
 import { ScreenLayout } from '../../../shared/layouts/ScreenLayout';
@@ -19,6 +20,7 @@ import { AppearanceSettings } from '../components/AppearanceSettings';
 import { dataSource } from '../../../shared/config/env';
 
 export function ProfilePage() {
+  const showDialog = useAppDialog();
   const navigation = useAppNavigation();
   const security = useSecurity();
   const account = useAccount();
@@ -33,11 +35,11 @@ export function ProfilePage() {
           (await LocalAuthentication.hasHardwareAsync()) &&
           (await LocalAuthentication.isEnrolledAsync());
         if (!available) {
-          Alert.alert('Biometría no disponible', 'Configurá Face ID o huella en tu teléfono.');
+          showDialog('Biometría no disponible', 'Configurá Face ID o huella en tu teléfono.');
           return;
         }
       } catch {
-        Alert.alert('No pudimos verificar la configuración de biometría');
+        showDialog('No pudimos verificar la configuración de biometría');
         return;
       }
     }
@@ -155,7 +157,7 @@ export function ProfilePage() {
         variant="ghost"
         loading={signOut.isPending}
         onPress={() =>
-          Alert.alert('Cerrar sesión', 'Vas a volver al ingreso.', [
+          showDialog('Cerrar sesión', 'Vas a volver al ingreso.', [
             { text: 'Cancelar', style: 'cancel' },
             { text: 'Salir', style: 'destructive', onPress: () => signOut.mutate() },
           ])

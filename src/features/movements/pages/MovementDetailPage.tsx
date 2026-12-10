@@ -1,5 +1,6 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { Text } from '../../../shared/components/ui/Text';
-import { Alert, Pressable, Share, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Button } from '../../../shared/components/ui/Button';
@@ -29,6 +30,7 @@ export function MovementDetailPage({
   route,
   navigation,
 }: NativeStackScreenProps<AppStackParamList, 'MovementDetail'>) {
+  const showDialog = useAppDialog();
   const query = useMovement(route.params.movementId);
   const account = useAccount();
   const item = query.data;
@@ -57,13 +59,13 @@ export function MovementDetailPage({
       );
       await Share.share({ message: [`Magnate · ${title}`, amount, ...details].join('\n') });
     } catch {
-      Alert.alert('No se pudo compartir el comprobante');
+      showDialog('No se pudo compartir el comprobante');
     }
   };
   const print = async () => {
     try {
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('No podés guardar o compartir archivos en este dispositivo');
+        showDialog('No podés guardar o compartir archivos en este dispositivo');
         return;
       }
       const detail = rows
@@ -82,7 +84,7 @@ export function MovementDetailPage({
         dialogTitle: 'Guardar comprobante',
       });
     } catch {
-      Alert.alert('No se pudo generar el comprobante en este dispositivo');
+      showDialog('No se pudo generar el comprobante en este dispositivo');
     }
   };
   return (

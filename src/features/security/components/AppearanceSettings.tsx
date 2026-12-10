@@ -1,10 +1,11 @@
-import { Alert } from 'react-native';
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { Card } from '../../../shared/components/ui/Card';
 import { Text } from '../../../shared/components/ui/Text';
 import { useMagnateTheme } from '../../../shared/theme';
 import { SecurityPreferenceRow } from './SecurityPreferenceRow';
 
 export function AppearanceSettings() {
+  const showDialog = useAppDialog();
   const { mode, saving, setMode } = useMagnateTheme();
 
   return (
@@ -18,7 +19,7 @@ export function AppearanceSettings() {
         disabled={saving}
         onChange={(enabled) => {
           void setMode(enabled ? 'dark' : 'light').catch(() =>
-            Alert.alert('No pudimos guardar la preferencia', 'Probá nuevamente.'),
+            showDialog('No pudimos guardar la preferencia', 'Probá nuevamente.'),
           );
         }}
       />

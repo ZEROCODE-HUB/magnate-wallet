@@ -1,8 +1,9 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { Text as AppText } from '../../../shared/components/ui/Text';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '../../../shared/components/ui/Button';
 import { Card } from '../../../shared/components/ui/Card';
@@ -26,6 +27,7 @@ const requestStatus: Record<string, string> = {
   rechazada: 'Rechazada',
 };
 export function LimitsPage() {
+  const showDialog = useAppDialog();
   const account = useAccount();
   const client = useQueryClient();
   const requests = useQuery({
@@ -46,7 +48,7 @@ export function LimitsPage() {
     onSuccess: async (value) => {
       if (dataSource === 'mock')
         await client.invalidateQueries({ queryKey: queryKeys.limitRequests });
-      Alert.alert(
+      showDialog(
         'Solicitud registrada',
         `Número de seguimiento: ${value.numero}. La solicitud queda registrada para seguimiento.`,
       );

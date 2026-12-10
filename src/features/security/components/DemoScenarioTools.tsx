@@ -1,5 +1,6 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { Text as AppText } from '../../../shared/components/ui/Text';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card } from '../../../shared/components/ui/Card';
@@ -27,12 +28,13 @@ const limitOptions: { key: LimitScenario; label: string }[] = [
   { key: 'rejected', label: 'Rechazada' },
 ];
 export function DemoScenarioTools() {
+  const showDialog = useAppDialog();
   const client = useQueryClient();
   const notify = useUiStore((state) => state.notify);
   const [selected, setSelected] = useState(getScenario());
   const [limitSelected, setLimitSelected] = useState(getLimitScenario());
   const reset = () =>
-    Alert.alert('Reiniciar demo', 'Se borrarán los cambios locales y volverás al ingreso.', [
+    showDialog('Reiniciar demo', 'Se borrarán los cambios locales y volverás al ingreso.', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Reiniciar',

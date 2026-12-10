@@ -1,6 +1,6 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { Text as AppText } from '../../../shared/components/ui/Text';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { Field } from '../../../shared/components/ui/Field';
 import { ErrorNotice } from '../../../shared/components/feedback/ErrorNotice';
@@ -8,6 +8,7 @@ import { ScreenHeader } from '../../../shared/layouts/ScreenHeader';
 import { ScreenLayout } from '../../../shared/layouts/ScreenLayout';
 import { useRecoverAccess } from '../hooks/useAuth';
 export function RecoverAccessPage() {
+  const showDialog = useAppDialog();
   const [email, setEmail] = useState('');
   const recovery = useRecoverAccess();
   return (
@@ -30,7 +31,7 @@ export function RecoverAccessPage() {
         onPress={() =>
           recovery.mutate(email, {
             onSuccess: () =>
-              Alert.alert(
+              showDialog(
                 'Solicitud recibida',
                 'Si el correo está registrado, verás las instrucciones en tu bandeja.',
               ),

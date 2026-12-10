@@ -15,6 +15,12 @@ import type {
   SolicitudAumentoLimite,
 } from '../types/domain';
 
+export type CotizacionTransferencia = {
+  montoCentavos: number;
+  comisionCentavos: number;
+  totalCentavos: number;
+};
+
 export interface MobileServices {
   sesion: {
     iniciar(email: string, contrasena: string): Promise<ResultadoIniciar>;
@@ -32,6 +38,7 @@ export interface MobileServices {
   transferencias: {
     contactos(): Promise<Contacto[]>;
     consultarDestino(aliasOCvu: string): Promise<DestinoConsultado>;
+    cotizar(montoCentavos: number): Promise<CotizacionTransferencia>;
     agregarContacto(datos: { aliasOCvu: string; apodo?: string }): Promise<Contacto>;
     enviar(datos: {
       contactoId: string;
@@ -79,6 +86,7 @@ export interface MobileServices {
       contenido: string,
     ): Promise<{ comercio: string; montoCentavos: number; motivo: string; codigo: string }>;
     pagar(datos: {
+      codigo: string;
       comercio: string;
       montoCentavos: number;
       motivo?: string;

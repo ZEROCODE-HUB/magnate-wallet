@@ -7,12 +7,16 @@ import { formatMoney } from '../../../shared/localization/money';
 export function QrPaymentSummary({
   merchant,
   amount,
+  reason,
   busy,
+  disabled,
   onPay,
 }: {
   merchant: string;
   amount: number;
+  reason: string;
   busy: boolean;
+  disabled: boolean;
   onPay: () => void;
 }) {
   return (
@@ -25,11 +29,17 @@ export function QrPaymentSummary({
       </View>
       <View className="items-center gap-1">
         <Text className="text-3xl font-bold">{formatMoney(amount)}</Text>
+        <Text className="text-center text-sm">{reason}</Text>
         <Text className="text-center text-xs text-muted">
           Se paga con tu saldo · sin costo en la demo
         </Text>
       </View>
-      <Button title={`Pagar ${formatMoney(amount)}`} loading={busy} onPress={onPay} />
+      <Button
+        title={`Pagar ${formatMoney(amount)}`}
+        loading={busy}
+        disabled={disabled}
+        onPress={onPay}
+      />
     </Card>
   );
 }

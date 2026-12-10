@@ -186,7 +186,8 @@ export function DemoCode({
           autoComplete={channel === 'celular' ? 'sms-otp' : 'one-time-code'}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="absolute inset-0 text-transparent"
+          className="absolute inset-0"
+          style={{ opacity: 0 }}
           selectionColor="transparent"
         />
       </View>

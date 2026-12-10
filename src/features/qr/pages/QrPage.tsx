@@ -1,8 +1,10 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { useEffect, useRef, useState } from 'react';
-import { useCameraPermissions } from 'expo-camera';
+import { scanFromURLAsync, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { useIsFocused } from '@react-navigation/native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert, Pressable, Share, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 import { ChevronRight, QrCode } from 'lucide-react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { Card } from '../../../shared/components/ui/Card';
@@ -22,8 +24,7 @@ import { useAppNavigation } from '../../../navigation/useRootNavigation';
 import { useAccount } from '../../accounts/hooks/useAccount';
 import { useSecurity } from '../../security/hooks/useSecurity';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { dataSource, isLocalApiDemo } from '../../../shared/config/env';
-import { API_UNAVAILABLE_MESSAGE } from '../../../shared/services/service-error';
+import { dataSource } from '../../../shared/config/env';
 import { formatMoney } from '../../../shared/localization/money';
 import { createOperationId } from '../../../shared/utils/operation-id';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -33,11 +34,13 @@ const demoQr = 'magnate://pagar/demo';
 const mock = dataSource === 'mock';
 
 export function QrPage({ route, navigation: tabs }: BottomTabScreenProps<MainTabParamList, 'QR'>) {
+  const showDialog = useAppDialog();
   const { colors } = useMagnateTheme();
   const mode = route.params?.mode ?? 'pay';
   const focused = useIsFocused();
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraOn, setCameraOn] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const operationId = useRef<string | null>(null);
   const reading = useRef(false);
@@ -73,10 +76,6 @@ export function QrPage({ route, navigation: tabs }: BottomTabScreenProps<MainTab
     read(contents);
   };
   const startCamera = async () => {
-    if (!mock) {
-      Alert.alert('Pagar con QR', API_UNAVAILABLE_MESSAGE);
-      return;
-    }
     try {
       const allowed = permission?.granted || (await requestPermission()).granted;
       if (!allowed) {
@@ -88,6 +87,36 @@ export function QrPage({ route, navigation: tabs }: BottomTabScreenProps<MainTab
       setCameraOn(true);
     } catch {
       setCameraError('No pudimos abrir la cámara.');
+    }
+  };
+
+  const importQr = async () => {
+    setCameraOn(false);
+    setCameraError('');
+    setImporting(true);
+    try {
+      const foto = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        preferredAssetRepresentationMode:
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
+      if (foto.canceled) return;
+      resolve.reset();
+      const resultados = await scanFromURLAsync(foto.assets[0].uri, ['qr']);
+      const codigos = [...new Set(resultados.map(({ data }) => data).filter(Boolean))];
+      if (codigos.length !== 1) {
+        setCameraError(
+          codigos.length
+            ? 'Elegí una imagen con un solo código QR.'
+            : 'No encontramos un código QR legible en la imagen.',
+        );
+        return;
+      }
+      scan(codigos[0]);
+    } catch {
+      setCameraError('No pudimos leer la imagen. Podés elegir otra o usar la cámara.');
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -107,8 +136,8 @@ export function QrPage({ route, navigation: tabs }: BottomTabScreenProps<MainTab
   const confirm = () => {
     const qr = resolve.data;
     const idempotencia = operationId.current;
-    if (!qr || !idempotencia || pay.isPending) return;
-    Alert.alert('Confirmar pago de prueba', `${qr.comercio} · ${formatMoney(qr.montoCentavos)}`, [
+    if (!qr || !idempotencia || importing || pay.isPending) return;
+    showDialog('Confirmar pago de prueba', `${qr.comercio} · ${formatMoney(qr.montoCentavos)}`, [
       { text: 'Volver', style: 'cancel' },
       {
         text: 'Pagar',
@@ -122,6 +151,7 @@ export function QrPage({ route, navigation: tabs }: BottomTabScreenProps<MainTab
               if (!result.success) return;
             }
             pay.mutate({
+              codigo: qr.codigo,
               comercio: qr.comercio,
               montoCentavos: qr.montoCentavos,
               motivo: qr.motivo,
@@ -164,7 +194,9 @@ export function QrPage({ route, navigation: tabs }: BottomTabScreenProps<MainTab
             <QrPaymentSummary
               merchant={resolve.data.comercio}
               amount={resolve.data.montoCentavos}
+              reason={resolve.data.motivo}
               busy={pay.isPending}
+              disabled={importing || resolve.isPending}
               onPay={confirm}
             />
           ) : null}
@@ -188,20 +220,27 @@ export function QrPage({ route, navigation: tabs }: BottomTabScreenProps<MainTab
               className="flex-1 px-2"
               title={cameraOn ? 'Cerrar cámara' : 'Usar cámara'}
               variant="ghost"
-              disabled={pay.isPending}
+              disabled={pay.isPending || importing || resolve.isPending}
               onPress={() => (cameraOn ? setCameraOn(false) : void startCamera())}
             />
-            {mock || isLocalApiDemo ? (
-              <Button
-                className="flex-1 px-2"
-                title="Leer QR de prueba"
-                variant="ghost"
-                disabled={pay.isPending}
-                loading={resolve.isPending}
-                onPress={() => scan(demoQr)}
-              />
-            ) : null}
+            <Button
+              className="flex-1 px-2"
+              title="Importar QR"
+              variant="ghost"
+              loading={importing}
+              disabled={pay.isPending || resolve.isPending}
+              onPress={() => void importQr()}
+            />
           </View>
+          {mock ? (
+            <Button
+              title="Leer QR de prueba"
+              variant="ghost"
+              disabled={pay.isPending || importing}
+              loading={resolve.isPending}
+              onPress={() => scan(demoQr)}
+            />
+          ) : null}
         </>
       ) : (
         <>
@@ -214,7 +253,7 @@ export function QrPage({ route, navigation: tabs }: BottomTabScreenProps<MainTab
                 onPress={() => {
                   void Share.share({
                     message: `Magnate · ${account.data.titular}\nAlias: ${account.data.alias}\nCVU: ${account.data.cvu}`,
-                  }).catch(() => Alert.alert('No se pudieron compartir los datos'));
+                  }).catch(() => showDialog('No se pudieron compartir los datos'));
                 }}
               />
             </>

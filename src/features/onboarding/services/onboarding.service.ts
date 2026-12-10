@@ -18,6 +18,7 @@ type OnboardingService = {
   adjuntar: (tipo: string, archivo: ArchivoEvidencia) => Promise<EstadoAlta>;
   enviarARevision: () => Promise<EstadoAlta>;
   solicitarFirma: () => Promise<EstadoAlta>;
+  crearContrasena: (nueva: string) => Promise<EstadoAlta>;
   olvidar: () => Promise<void>;
 };
 

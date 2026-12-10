@@ -4,7 +4,6 @@ import { ErrorNotice } from '../../../shared/components/feedback/ErrorNotice';
 import { Button } from '../../../shared/components/ui/Button';
 import { Card } from '../../../shared/components/ui/Card';
 import { Text } from '../../../shared/components/ui/Text';
-import { dataSource } from '../../../shared/config/env';
 import { useMagnateTheme } from '../../../shared/theme';
 import type { EstadoAlta } from '../schemas/api-onboarding.schema';
 import type { ArchivoEvidencia } from '../services/api-onboarding.service';
@@ -171,11 +170,6 @@ export function OnboardingStatus({
         {alta.estado === 'trabada' ? (
           <Text className="text-sm text-warning">
             La revisión está demorando más de lo previsto.
-          </Text>
-        ) : null}
-        {alta.paso === 'cvu' && dataSource === 'api' ? (
-          <Text className="text-center text-sm text-muted">
-            La asignación de CVU está pendiente de integración en este entorno.
           </Text>
         ) : null}
       </Card>

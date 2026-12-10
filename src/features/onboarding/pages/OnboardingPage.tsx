@@ -1,6 +1,7 @@
+import { useAppDialog } from '../../../shared/components/ui/AppDialog';
 import { ChevronRight, Circle, CircleDot, Store, User } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { LoadingState } from '../../../shared/components/feedback/LoadingState';
 import { ErrorNotice } from '../../../shared/components/feedback/ErrorNotice';
 import { Button } from '../../../shared/components/ui/Button';
@@ -15,6 +16,7 @@ import { useSessionStore } from '../../../stores/session.store';
 import { OnboardingCompanyForm } from '../components/ApiOnboardingForm';
 import { OnboardingStatus, onboardingStatusTitle } from '../components/ApiOnboardingStatus';
 import { OnboardingFrame, OnboardingHeading } from '../components/OnboardingFrame';
+import { OnboardingPassword } from '../components/OnboardingPassword';
 import { OnboardingPersonalFlow } from '../components/OnboardingPersonalFlow';
 import { useOnboardingFlow } from '../hooks/useOnboardingFlow';
 import { onboardingService } from '../services/onboarding.service';
@@ -102,7 +104,8 @@ function Retomar({
 }
 
 export function OnboardingPage() {
-  const { solicitud, accion } = useOnboardingFlow();
+  const showDialog = useAppDialog();
+  const { solicitud, accion, guardarContrasena } = useOnboardingFlow();
   const navigation = useRootNavigation();
   const { colors } = useMagnateTheme();
   const signIn = useSessionStore((state) => state.signIn);
@@ -159,7 +162,7 @@ export function OnboardingPage() {
       }
       setVista('formulario');
     } catch (err) {
-      Alert.alert('No pudimos iniciar el alta', errorMessage(err, 'Intentá nuevamente.'));
+      showDialog('No pudimos iniciar el alta', errorMessage(err, 'Intentá nuevamente.'));
     } finally {
       submission.current = false;
       setPreparando(false);
@@ -167,14 +170,19 @@ export function OnboardingPage() {
   }
 
   function olvidar() {
-    Alert.alert('Olvidar solicitud', 'La solicitud dejará de aparecer en este dispositivo.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Olvidar',
-        style: 'destructive',
-        onPress: () => accion.mutate({ tipo: 'olvidar' }, { onSuccess: inicio }),
-      },
-    ]);
+    showDialog(
+      'Olvidar solicitud',
+      'La solicitud dejará de aparecer en este dispositivo.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Olvidar',
+          style: 'destructive',
+          onPress: () => accion.mutate({ tipo: 'olvidar' }, { onSuccess: inicio }),
+        },
+      ],
+      'trash',
+    );
   }
 
   async function entrar() {
@@ -208,6 +216,15 @@ export function OnboardingPage() {
     );
   }
   if (vista === 'estado' && alta) {
+    if (alta.paso === 'activa' && alta.estado === 'activa' && alta.requiereContrasena) {
+      return (
+        <OnboardingPassword
+          key={alta.id}
+          volver={() => setVista('retomar')}
+          guardar={guardarContrasena}
+        />
+      );
+    }
     return (
       <OnboardingStatus
         alta={alta}

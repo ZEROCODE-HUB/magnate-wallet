@@ -32,7 +32,7 @@
       ],
       [
         "expo-image-picker",
-        { "photosPermission": "Magnate necesita acceso a tus fotos para adjuntar documentación." }
+        { "photosPermission": "Magnate usa tus fotos para importar códigos QR y adjuntar documentación." }
       ]
     ],
     "web": { "bundler": "metro" }

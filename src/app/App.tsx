@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { RootNavigator } from '../navigation/RootNavigator';
 import { ToastViewport } from '../shared/components/feedback/ToastViewport';
+import { AppDialogProvider } from '../shared/components/ui/AppDialog';
 import { ActivityIndicator } from 'react-native';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
@@ -41,10 +42,12 @@ export function App() {
   return (
     <View className="flex-1 bg-background">
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-      <NavigationContainer theme={navigationTheme} linking={linking}>
-        <RootNavigator />
-      </NavigationContainer>
-      <ToastViewport />
+      <AppDialogProvider>
+        <NavigationContainer theme={navigationTheme} linking={linking}>
+          <RootNavigator />
+        </NavigationContainer>
+        <ToastViewport />
+      </AppDialogProvider>
     </View>
   );
 }

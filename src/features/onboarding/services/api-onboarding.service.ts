@@ -162,5 +162,7 @@ export const apiOnboardingService = {
   adjuntar,
   enviarARevision: async () => consultar('enviarARevision', await claveGuardada()),
   solicitarFirma: async () => consultar('solicitarFirma', await claveGuardada()),
+  crearContrasena: async (nueva: string) =>
+    rpcValidated('onboarding', 'crearContrasena', estadoAltaSchema, await claveGuardada(), nueva),
   olvidar: () => secureStorage.remove(storageKey),
 };

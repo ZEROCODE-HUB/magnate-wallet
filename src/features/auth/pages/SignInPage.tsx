@@ -1,7 +1,9 @@
 import { Text as AppText } from '../../../shared/components/ui/Text';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Eye, EyeOff } from 'lucide-react-native';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '../../../shared/components/ui/Button';
 import { ErrorNotice } from '../../../shared/components/feedback/ErrorNotice';
@@ -14,11 +16,14 @@ import { DemoAccessNotice } from '../components/DemoAccessNotice';
 import { signInSchema } from '../schemas/auth.schema';
 import { dataSource, isLocalApiDemo } from '../../../shared/config/env';
 import { demoAccess } from '../../../mocks/access';
+import { useMagnateTheme } from '../../../shared/theme';
 type Values = z.infer<typeof signInSchema>;
 export function SignInPage() {
   const authNavigation = useAuthNavigation();
   const rootNavigation = useRootNavigation();
   const signIn = useSignIn();
+  const { colors } = useMagnateTheme();
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const {
     register,
     setValue,
@@ -63,14 +68,32 @@ export function SignInPage() {
           onChangeText={(value) => setValue('email', value, { shouldValidate: true })}
           error={errors.email?.message}
         />
-        <Field
-          label="Contraseña"
-          secureTextEntry
-          placeholder="Tu contraseña"
-          value={watch('password')}
-          onChangeText={(value) => setValue('password', value, { shouldValidate: true })}
-          error={errors.password?.message}
-        />
+        <View>
+          <Field
+            label="Contraseña"
+            secureTextEntry={!passwordVisible}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="Tu contraseña"
+            className="pr-14"
+            value={watch('password')}
+            onChangeText={(value) => setValue('password', value, { shouldValidate: true })}
+            error={errors.password?.message}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            accessibilityState={{ disabled: false }}
+            className="absolute right-0 top-7 h-12 w-12 items-center justify-center"
+            onPress={() => setPasswordVisible((visible) => !visible)}
+          >
+            {passwordVisible ? (
+              <EyeOff size={22} color={colors.muted} />
+            ) : (
+              <Eye size={22} color={colors.muted} />
+            )}
+          </Pressable>
+        </View>
         {signIn.error ? <ErrorNotice message={signIn.error.message} /> : null}
         <Button title="Continuar" loading={isSubmitting || signIn.isPending} onPress={submit} />
         <Button

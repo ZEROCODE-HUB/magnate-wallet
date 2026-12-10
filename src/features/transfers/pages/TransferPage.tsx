@@ -172,7 +172,6 @@ export function TransferPage() {
         </Text>
         <Text className="text-center text-xs text-muted">
           Disponible {account.data ? formatMoney(account.data.disponibleCentavos) : '—'}
-          {dataSource === 'mock' ? ' · sin costo en la demo' : ' · costo previo no informado'}
         </Text>
         {errors.amount ? (
           <Text className="text-sm text-danger">{errors.amount.message}</Text>
