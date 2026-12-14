@@ -115,17 +115,20 @@ Las builds se compilan en EAS y se lanzan manualmente desde **Actions** en GitHu
 | Workflow | Qué hace | Perfil de `eas.json` |
 | --- | --- | --- |
 | **Android · APK (EAS)** | Compila un APK de distribución interna. Por defecto espera a que termine y lo adjunta a la ejecución. | `preview` |
+| **Android · AAB para Google Play (EAS)** | Compila el AAB de producción y lo adjunta a la ejecución para subirlo en Play Console. | `production` |
 | **iOS · TestFlight (EAS)** | Compila la versión de iOS y la envía a TestFlight automáticamente al terminar. | `production` |
 
-Los números de build (`versionCode` y `buildNumber`) los administra EAS y suben solos en cada build. La versión visible sigue saliendo de `version` en `app.json`.
+Los números de build (`versionCode` y `buildNumber`) los administra EAS y suben solos en cada build. La versión visible sale de `version` en `app.json` y debe ser mayor que la publicada en las tiendas.
+
+### Proyecto vinculado
+
+Esta app reemplaza a la Magnate publicada. Usa el mismo proyecto de EAS (`slug` `magnate-mobile`, `projectId` `08eda603-…`), los mismos identificadores (`com.magnate.mobile` en iOS y Android) y la misma app de App Store Connect (`ascAppId` `6758482141`). Por eso reutiliza el keystore de Android, el certificado y el perfil de iOS y la API key de App Store Connect ya guardados en EAS.
 
 ### Configuración inicial (una sola vez)
 
-1. **Vincular el proyecto con EAS.** Desde la carpeta de la app, ejecutá `npx eas-cli login` y después `npx eas-cli init`. Eso agrega `extra.eas.projectId` y `owner` en `app.json`. Commiteá ese cambio: los workflows fallan con un aviso claro si falta.
-2. **Crear el token de Expo.** En expo.dev → Account settings → Access tokens, creá un token y guardalo en GitHub como secreto del repositorio `EXPO_TOKEN`.
-3. **Preparar las credenciales de iOS.** Ejecutá una vez `npx eas-cli build --platform ios --profile production` en una terminal y aceptá que EAS genere el certificado de distribución y el perfil de aprovisionamiento con la cuenta de Apple Developer. Después ejecutá `npx eas-cli submit --platform ios --latest` y dejá que EAS configure la API key de App Store Connect para los envíos. Los envíos no interactivos no pueden crear esa key.
-4. **Indicar la app de App Store Connect.** Creá la app en App Store Connect con el identificador `com.magnate.mobile` y copiá su **Apple ID** numérico en `submit.production.ios.ascAppId` de `eas.json`.
-5. **Definir las variables de la app.** En expo.dev → proyecto → Environment variables, cargá `EXPO_PUBLIC_DATA_SOURCE`, `EXPO_PUBLIC_API_URL` y `EXPO_PUBLIC_LOCAL_API_DEMO` en los entornos **preview** y **production**. Sin ellas, la app compilada arranca en modo `mock`.
+1. **Crear el token de Expo.** Con la cuenta dueña del proyecto, en expo.dev → Account settings → Access tokens, creá un token y guardalo en GitHub como secreto del repositorio `EXPO_TOKEN`.
+2. **Definir las variables de la app.** En expo.dev → proyecto → Environment variables, cargá `EXPO_PUBLIC_DATA_SOURCE`, `EXPO_PUBLIC_API_URL` y `EXPO_PUBLIC_LOCAL_API_DEMO` en los entornos **preview** y **production**. Sin ellas, la app compilada arranca en modo `mock`.
+3. **Revisar los contadores de build.** Ejecutá `npx eas-cli build:version:get` y confirmá que superan al último `versionCode` de Google Play y al último build de App Store Connect.
 
 ### Secretos opcionales para iOS
 

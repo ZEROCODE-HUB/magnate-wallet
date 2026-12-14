@@ -1,0 +1,78 @@
+name: Android · AAB para Google Play (EAS)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: eas-android-play-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  aab:
+    name: Compilar AAB de producción
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Configurar Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Verificar vínculo con el proyecto de EAS
+        run: |
+          node -e "const c=require('./app.json');if(!c.expo?.extra?.eas?.projectId){console.error('::error::Falta expo.extra.eas.projectId en app.json.');process.exit(1)}"
+
+      - name: Compilar AAB en EAS
+        id: build
+        run: |
+          eas build --platform android --profile production --non-interactive --wait --json > build.json
+          url=$(jq -r '.[0].artifacts.buildUrl // empty' build.json)
+          version=$(jq -r '.[0].appVersion // "sin-version"' build.json)
+          codigo=$(jq -r '.[0].appBuildVersion // "0"' build.json)
+          if [ -z "$url" ]; then
+            echo "::error::EAS no devolvió la URL del AAB."
+            cat build.json
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "nombre=magnate-${version}-${codigo}" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+
+      - name: Descargar AAB
+        run: curl --fail --location --silent --show-error --output "${{ steps.build.outputs.nombre }}.aab" "${{ steps.build.outputs.url }}"
+
+      - name: Adjuntar AAB a la ejecución
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.nombre }}
+          path: ${{ steps.build.outputs.nombre }}.aab
+          retention-days: 30
+
+      - name: Resumen
+        run: |
+          {
+            echo "### AAB listo para Google Play"
+            echo ""
+            echo "- Versión ${{ steps.build.outputs.version }} (versionCode ${{ steps.build.outputs.codigo }})"
+            echo "- Archivo: \`${{ steps.build.outputs.nombre }}.aab\` (adjunto en esta ejecución)"
+            echo "- Descarga directa desde EAS: ${{ steps.build.outputs.url }}"
+            echo ""
+            echo "Subilo en Play Console → Pruebas → Prueba interna → Crear versión."
+          } >> "$GITHUB_STEP_SUMMARY"
