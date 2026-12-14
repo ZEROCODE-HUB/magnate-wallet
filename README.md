@@ -108,6 +108,41 @@ Si moviste una carpeta `android/` que ya estaba generada, ejecutá una vez este 
 npx expo prebuild --platform android --no-install
 ```
 
+## Builds con EAS desde GitHub Actions
+
+Las builds se compilan en EAS y se lanzan manualmente desde **Actions** en GitHub.
+
+| Workflow | Qué hace | Perfil de `eas.json` |
+| --- | --- | --- |
+| **Android · APK (EAS)** | Compila un APK de distribución interna. Por defecto espera a que termine y lo adjunta a la ejecución. | `preview` |
+| **Android · AAB para Google Play (EAS)** | Compila el AAB de producción y lo adjunta a la ejecución para subirlo en Play Console. | `production` |
+| **iOS · TestFlight (EAS)** | Compila la versión de iOS y la envía a TestFlight automáticamente al terminar. | `production` |
+
+Los números de build (`versionCode` y `buildNumber`) los administra EAS y suben solos en cada build. La versión visible sale de `version` en `app.json` y debe ser mayor que la publicada en las tiendas.
+
+### Proyecto vinculado
+
+Esta app reemplaza a la Magnate publicada. Usa el mismo proyecto de EAS (`slug` `magnate-mobile`, `projectId` `08eda603-…`), los mismos identificadores (`com.magnate.mobile` en iOS y Android) y la misma app de App Store Connect (`ascAppId` `6758482141`). Por eso reutiliza el keystore de Android, el certificado y el perfil de iOS y la API key de App Store Connect ya guardados en EAS.
+
+### Configuración inicial (una sola vez)
+
+1. **Crear el token de Expo.** Con la cuenta dueña del proyecto, en expo.dev → Account settings → Access tokens, creá un token y guardalo en GitHub como secreto del repositorio `EXPO_TOKEN`.
+2. **Definir las variables de la app.** En expo.dev → proyecto → Environment variables, cargá `EXPO_PUBLIC_DATA_SOURCE`, `EXPO_PUBLIC_API_URL` y `EXPO_PUBLIC_LOCAL_API_DEMO` en los entornos **preview** y **production**. Sin ellas, la app compilada arranca en modo `mock`.
+3. **Revisar los contadores de build.** Ejecutá `npx eas-cli build:version:get` y confirmá que superan al último `versionCode` de Google Play y al último build de App Store Connect.
+
+### Secretos opcionales para iOS
+
+Si el certificado o el perfil de aprovisionamiento vencen, la build no interactiva falla. Para que EAS los renueve solo, cargá estos secretos con una API key de **equipo** de App Store Connect con rol Admin:
+
+| Secreto | Contenido |
+| --- | --- |
+| `ASC_API_KEY_P8` | Contenido completo del archivo `.p8` |
+| `ASC_KEY_ID` | Key ID de la API key |
+| `ASC_ISSUER_ID` | Issuer ID |
+| `APPLE_TEAM_ID` | Team ID de Apple Developer |
+
+Si la cuenta de Apple no es de organización, definí la variable del repositorio `APPLE_TEAM_TYPE` con `INDIVIDUAL`.
+
 ## Reutilización aplicada
 
 - Se adaptó el isotipo de la app anterior.
