@@ -1,0 +1,86 @@
+name: Android · APK (EAS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      esperar:
+        description: 'Esperar la build y adjuntar el APK a esta ejecución'
+        type: boolean
+        default: true
+
+concurrency:
+  group: eas-android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    name: Compilar APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Configurar Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Verificar vínculo con el proyecto de EAS
+        run: |
+          node -e "const c=require('./app.json');if(!c.expo?.extra?.eas?.projectId){console.error('::error::Falta expo.extra.eas.projectId en app.json. Ejecutá \"eas init\" una vez y commiteá el cambio.');process.exit(1)}"
+
+      - name: Lanzar build en EAS (sin esperar)
+        if: ${{ !inputs.esperar }}
+        run: eas build --platform android --profile preview --non-interactive --no-wait
+
+      - name: Compilar APK en EAS
+        id: build
+        if: ${{ inputs.esperar }}
+        run: |
+          eas build --platform android --profile preview --non-interactive --wait --json > build.json
+          url=$(jq -r '.[0].artifacts.buildUrl // empty' build.json)
+          version=$(jq -r '.[0].appVersion // "sin-version"' build.json)
+          codigo=$(jq -r '.[0].appBuildVersion // "0"' build.json)
+          if [ -z "$url" ]; then
+            echo "::error::EAS no devolvió la URL del APK."
+            cat build.json
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "nombre=magnate-${version}-${codigo}" >> "$GITHUB_OUTPUT"
+
+      - name: Descargar APK
+        if: ${{ inputs.esperar }}
+        run: curl --fail --location --silent --show-error --output "${{ steps.build.outputs.nombre }}.apk" "${{ steps.build.outputs.url }}"
+
+      - name: Adjuntar APK a la ejecución
+        if: ${{ inputs.esperar }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.nombre }}
+          path: ${{ steps.build.outputs.nombre }}.apk
+          retention-days: 30
+
+      - name: Resumen
+        if: ${{ inputs.esperar }}
+        run: |
+          {
+            echo "### APK listo"
+            echo ""
+            echo "- Archivo: \`${{ steps.build.outputs.nombre }}.apk\` (adjunto en esta ejecución)"
+            echo "- Descarga directa desde EAS: ${{ steps.build.outputs.url }}"
+          } >> "$GITHUB_STEP_SUMMARY"

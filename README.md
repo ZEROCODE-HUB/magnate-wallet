@@ -108,6 +108,38 @@ Si moviste una carpeta `android/` que ya estaba generada, ejecutá una vez este 
 npx expo prebuild --platform android --no-install
 ```
 
+## Builds con EAS desde GitHub Actions
+
+Las builds se compilan en EAS y se lanzan manualmente desde **Actions** en GitHub.
+
+| Workflow | Qué hace | Perfil de `eas.json` |
+| --- | --- | --- |
+| **Android · APK (EAS)** | Compila un APK de distribución interna. Por defecto espera a que termine y lo adjunta a la ejecución. | `preview` |
+| **iOS · TestFlight (EAS)** | Compila la versión de iOS y la envía a TestFlight automáticamente al terminar. | `production` |
+
+Los números de build (`versionCode` y `buildNumber`) los administra EAS y suben solos en cada build. La versión visible sigue saliendo de `version` en `app.json`.
+
+### Configuración inicial (una sola vez)
+
+1. **Vincular el proyecto con EAS.** Desde la carpeta de la app, ejecutá `npx eas-cli login` y después `npx eas-cli init`. Eso agrega `extra.eas.projectId` y `owner` en `app.json`. Commiteá ese cambio: los workflows fallan con un aviso claro si falta.
+2. **Crear el token de Expo.** En expo.dev → Account settings → Access tokens, creá un token y guardalo en GitHub como secreto del repositorio `EXPO_TOKEN`.
+3. **Preparar las credenciales de iOS.** Ejecutá una vez `npx eas-cli build --platform ios --profile production` en una terminal y aceptá que EAS genere el certificado de distribución y el perfil de aprovisionamiento con la cuenta de Apple Developer. Después ejecutá `npx eas-cli submit --platform ios --latest` y dejá que EAS configure la API key de App Store Connect para los envíos. Los envíos no interactivos no pueden crear esa key.
+4. **Indicar la app de App Store Connect.** Creá la app en App Store Connect con el identificador `com.magnate.mobile` y copiá su **Apple ID** numérico en `submit.production.ios.ascAppId` de `eas.json`.
+5. **Definir las variables de la app.** En expo.dev → proyecto → Environment variables, cargá `EXPO_PUBLIC_DATA_SOURCE`, `EXPO_PUBLIC_API_URL` y `EXPO_PUBLIC_LOCAL_API_DEMO` en los entornos **preview** y **production**. Sin ellas, la app compilada arranca en modo `mock`.
+
+### Secretos opcionales para iOS
+
+Si el certificado o el perfil de aprovisionamiento vencen, la build no interactiva falla. Para que EAS los renueve solo, cargá estos secretos con una API key de **equipo** de App Store Connect con rol Admin:
+
+| Secreto | Contenido |
+| --- | --- |
+| `ASC_API_KEY_P8` | Contenido completo del archivo `.p8` |
+| `ASC_KEY_ID` | Key ID de la API key |
+| `ASC_ISSUER_ID` | Issuer ID |
+| `APPLE_TEAM_ID` | Team ID de Apple Developer |
+
+Si la cuenta de Apple no es de organización, definí la variable del repositorio `APPLE_TEAM_TYPE` con `INDIVIDUAL`.
+
 ## Reutilización aplicada
 
 - Se adaptó el isotipo de la app anterior.

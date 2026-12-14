@@ -1,0 +1,67 @@
+name: iOS · TestFlight (EAS)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: eas-ios-testflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Compilar y enviar a TestFlight
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Configurar Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Verificar vínculo con el proyecto de EAS
+        run: |
+          node -e "const c=require('./app.json');if(!c.expo?.extra?.eas?.projectId){console.error('::error::Falta expo.extra.eas.projectId en app.json. Ejecutá \"eas init\" una vez y commiteá el cambio.');process.exit(1)}"
+
+      # Opcional: permite que EAS renueve certificados y perfiles de Apple sin intervención.
+      - name: Preparar API key de App Store Connect
+        if: ${{ env.ASC_API_KEY_P8 != '' }}
+        run: |
+          ruta="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s' "$ASC_API_KEY_P8" > "$ruta"
+          {
+            echo "EXPO_ASC_API_KEY_PATH=$ruta"
+            echo "EXPO_ASC_KEY_ID=${{ secrets.ASC_KEY_ID }}"
+            echo "EXPO_ASC_ISSUER_ID=${{ secrets.ASC_ISSUER_ID }}"
+            echo "EXPO_APPLE_TEAM_ID=${{ secrets.APPLE_TEAM_ID }}"
+            echo "EXPO_APPLE_TEAM_TYPE=${{ vars.APPLE_TEAM_TYPE || 'COMPANY_OR_ORGANIZATION' }}"
+          } >> "$GITHUB_ENV"
+
+      - name: Compilar en EAS y enviar a TestFlight
+        run: eas build --platform ios --profile production --non-interactive --auto-submit --no-wait
+
+      - name: Resumen
+        run: |
+          {
+            echo "### Build de iOS lanzada"
+            echo ""
+            echo "EAS compila la app y, al terminar, la envía a TestFlight automáticamente."
+            echo "Seguí el avance en expo.dev → proyecto → Builds y Submissions."
+          } >> "$GITHUB_STEP_SUMMARY"
